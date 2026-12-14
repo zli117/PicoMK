@@ -17,10 +17,13 @@ set(CMAKE_CXX_STANDARD 20)
 set(PICO_SDK_PATH "${CMAKE_CURRENT_SOURCE_DIR}/pico-sdk")
 set(FREERTOS_KERNEL_PATH "${CMAKE_CURRENT_SOURCE_DIR}/FreeRTOS-Kernel")
 
+# config.cmake comes first because the board settings (PICO_BOARD and
+# PICO_PLATFORM) have to be known before the SDK picks its toolchain.
+include(config.cmake)
+
 # Pull in Raspberry Pi Pico SDK (must be before project)
 include(pico-sdk/pico_sdk_init.cmake)
 include(FreeRTOS_Kernel_import.cmake)
-include(config.cmake)
 
 project(firmware C CXX ASM)
 
@@ -44,7 +47,6 @@ add_executable(firmware
         builtin_keycode.cc
         configuration.cc
         storage.cc
-        sync.cc
         temperature.cc
         ws2812.cc
         cJSON/cJSON.c
@@ -60,7 +62,7 @@ pico_generate_pio_header(firmware ${pio})
 pico_set_program_name(firmware "PicoMK")
 pico_set_program_version(firmware "0.1")
 
-pico_enable_stdio_uart(firmware 0)
+pico_enable_stdio_uart(firmware ${PICOMK_STDIO_UART})
 pico_enable_stdio_usb(firmware 0)
 
 pico_set_float_implementation(firmware pico)
@@ -90,7 +92,16 @@ target_link_libraries(firmware
         hardware_spi
         hardware_irq
         littlefs
+        pico_flash
+        pico_rand
+        ${PICOMK_BOARD_LIBS}
         )
+
+if (PICOMK_ENABLE_BT)
+    target_sources(firmware PRIVATE bt_hid.cc bt_policy_${PICOMK_BT_POLICY}.c)
+    target_compile_definitions(firmware PRIVATE CONFIG_ENABLE_BT=1 CYW43_LWIP=0)
+    target_link_libraries(firmware pico_cyw43_arch_sys_freertos pico_btstack_classic pico_btstack_cyw43)
+endif()
 
 target_include_directories(firmware PRIVATE
         ${CMAKE_CURRENT_LIST_DIR}

@@ -34,6 +34,14 @@
 // fully discharge. Usually 1 us is good enough.
 #define CONFIG_GPIO_SINK_DELAY_US 1
 
+// Set to 1 to scan with pull-ups: the source pin is driven low and a pressed
+// key pulls the sink pin low. Set to 0 to scan with pull-downs: the source pin
+// is driven high and a pressed key pulls the sink pin high. RP2350 requires 1.
+#define CONFIG_SCAN_ACTIVE_LOW 0
+
+// Hardware watchdog timeout in ms. The input task must run within this time.
+#define CONFIG_WATCHDOG_TIMEOUT_MS 100
+
 // Stack size of the tasks. Usually no need to change
 #define CONFIG_TASK_STACK_SIZE (configMINIMAL_STACK_SIZE * 4)
 #define CONFIG_TASK_PRIORITY (configMAX_PRIORITIES - 2)

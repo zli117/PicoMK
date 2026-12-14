@@ -17,7 +17,8 @@ class WS2812 : public LEDOutputDevice {
   enum Mode { SET_PIXEL = 0, BREATH, ROTATE, TOTAL };
 
   WS2812(uint8_t pin, uint8_t num_pixels, float max_brightness, PIO pio,
-         uint8_t state_machine);
+         uint8_t state_machine, bool default_enabled = true,
+         Mode default_mode = BREATH);
 
   void OutputTick() override;
 
@@ -55,6 +56,8 @@ class WS2812 : public LEDOutputDevice {
   const PIO pio_;
   const uint8_t sm_;
   const float max_brightness_;
+  const bool default_enabled_;
+  const Mode default_mode_;
   float brightness_;
   Mode mode_;
   bool redraw_;
@@ -75,6 +78,7 @@ class WS2812 : public LEDOutputDevice {
 
 Status RegisterWS2812(uint8_t tag, uint8_t pin, uint8_t num_pixels,
                       float max_brightness = 0.5, PIO pio = pio0,
-                      uint8_t state_machine = 0);
+                      uint8_t state_machine = 0, bool default_enabled = true,
+                      WS2812::Mode default_mode = WS2812::BREATH);
 
 #endif /* WH2812_H_ */

@@ -9,3 +9,15 @@ else()
         message("BOARD_CONFIG is ${BOARD_CONFIG}.")
     endif()
 endif()
+
+# Board settings. A config may override any of these in its board.cmake. A
+# config without one builds for the plain Pico (RP2040) with no Bluetooth.
+set(PICOMK_ENABLE_BT OFF)
+set(PICOMK_BT_POLICY open)
+set(PICOMK_STDIO_UART 0)
+set(PICOMK_BOARD_LIBS "")
+set(PICOMK_BOARD_CMAKE ${CMAKE_CURRENT_LIST_DIR}/configs/${BOARD_CONFIG}/board.cmake)
+if (EXISTS ${PICOMK_BOARD_CMAKE})
+    message("Using board settings from ${PICOMK_BOARD_CMAKE}")
+    include(${PICOMK_BOARD_CMAKE})
+endif()

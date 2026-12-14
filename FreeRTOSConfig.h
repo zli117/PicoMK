@@ -71,8 +71,12 @@
 /* Memory allocation related definitions. */
 #define configSUPPORT_STATIC_ALLOCATION         0
 #define configSUPPORT_DYNAMIC_ALLOCATION        1
-// #define configTOTAL_HEAP_SIZE                   (128*1024)
+#if PICO_RP2350
+/* RP2350 has 520 KiB of SRAM. The larger heap holds the Bluetooth tasks. */
+#define configTOTAL_HEAP_SIZE                   (128*1024)
+#else
 #define configTOTAL_HEAP_SIZE                   (64*1024)
+#endif
 #define configAPPLICATION_ALLOCATED_HEAP        0
 
 /* Hook function related definitions. */
@@ -108,6 +112,16 @@
 #define configUSE_CORE_AFFINITY                 1
 #define configNUMBER_OF_CORES                   2
 #define configUSE_PASSIVE_IDLE_HOOK             0
+
+#if PICO_RP2350
+/* Armv8-M settings that the RP2350_ARM_NTZ port requires (see the port's
+   README in FreeRTOS-Kernel/portable/ThirdParty/Community-Supported-Ports). */
+#define configENABLE_MPU                        0
+#define configENABLE_TRUSTZONE                  0
+#define configRUN_FREERTOS_SECURE_ONLY          1
+#define configENABLE_FPU                        1
+#define configMAX_SYSCALL_INTERRUPT_PRIORITY    16
+#endif
 
 /* Pico SDK interop */
 #define configSUPPORT_PICO_SYNC_INTEROP         1

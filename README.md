@@ -11,6 +11,7 @@ PicoMK is a highly configurable mechanical keyboard firmware designed for Raspbe
 - [Quick Start](#quick-start)
   - [Get the Code](#get-the-code)
   - [Build a Firmware](#build-a-firmware)
+  - [Pico 2 W](#pico-2-w)
   - [Build and install the Linux Kernel Module (for Raspberry Pi OS)](#build-and-install-the-linux-kernel-module-for-raspberry-pi-os)
 - [Documentations](#documentations)
   - [Anatomy of layout.cc](#anatomy-of-layoutcc)
@@ -140,6 +141,38 @@ Once you successfully build the firmware, you can find the `firmware.uf2` file u
 
 Please take a look at the following documentations on how to customize different parts of the firmware, including implementing your own custom keycode handler and more. 
 
+## Pico 2 W
+
+PicoMK also builds for the Raspberry Pi Pico 2 W (RP2350). A keyboard on a Pico 2 W types over USB and over Bluetooth Classic HID at the same time: every key goes to both outputs. The `examples/pico2w_bluetooth` config is a 2x2 keyboard that shows the setup:
+
+```bash
+cmake -S . -B build/pico2w -DBOARD_CONFIG=examples/pico2w_bluetooth
+cmake --build build/pico2w -j 4
+```
+
+Hold the BOOTSEL button while you plug in the Pico 2 W, then copy `build/pico2w/firmware.uf2` to the `RP2350` drive.
+
+To pair, open the Bluetooth settings of the host and pick `PicoMK BT` from the list of devices. The keyboard is always discoverable and needs no passkey, so anyone in range can pair with it. The onboard LED blinks once a second while no host is connected and stays on while one is.
+
+A config selects the board and the Bluetooth support in an optional `board.cmake` next to its `config.h`. Configs without one build for the plain Pico (RP2040) with no Bluetooth. These variables can be set in `board.cmake`:
+
+| Variable | Default | Meaning |
+| -------- | ------- | ------- |
+| `PICO_BOARD` | `pico` | The Pico SDK board. `pico2_w` for the Pico 2 W. |
+| `PICO_PLATFORM` | the board's platform | The Pico SDK platform. `rp2350-arm-s` for the Pico 2 W. |
+| `PICOMK_ENABLE_BT` | `OFF` | `ON` builds the Bluetooth HID output (`RegisterBTKeyboardOutput`). Needs a board with the CYW43 radio. |
+| `PICOMK_BT_POLICY` | `open` | The pairing policy, from `bt_policy_<name>.c`. Only `open` exists. |
+| `PICOMK_STDIO_UART` | `0` | `1` sends `printf` output, including the pairing log, to UART0 (GP0 transmit, GP1 receive) at 115200 baud. |
+| `PICOMK_BOARD_LIBS` | empty | Extra CMake libraries to link. |
+
+An RP2350 config also needs these `config.h` settings:
+
+* `CONFIG_SCAN_ACTIVE_LOW 1`. The scan then uses pull-ups, and you write each switch as `G(row, col)` for diodes with the anode on the column. The build fails otherwise, because RP2350 inputs with an internal pull-down can latch high (erratum RP2350-E9).
+* `CONFIG_WATCHDOG_TIMEOUT_MS 1000`. Saving a pairing erases flash, which can take longer than the 100 ms of the RP2040 configs.
+* `CONFIG_BT_LOCAL_NAME` and `CONFIG_BT_DEVICE_NAME` when Bluetooth is on.
+
+On a Bluetooth build the configuration filesystem ends below the flash area that BTstack keeps its pairings in, so pairings survive a reflash. RP2040 builds keep the filesystem where it was.
+
 ## Build and install the Linux Kernel Module (for Raspberry Pi OS)
 
 The Kernel Module works for the latest kernel on Raspberry Pi OS (6.1.21).
@@ -203,6 +236,7 @@ Documents the overall code design, and some decisions.
 | [`examples/bare_minimum`](configs/examples/bare_minimum) | Show that registration is like conditional compilation. If you don't register something, it'll be stripped from the binary. `default` config binary size: 542208 bytes, `examples/bare_minimum` binary size: 394240 bytes
 | [`examples/custom_keycode`](configs/examples/custom_keycode) | Create three custom keycodes that translate keyboard up/down/enter keys to config mode curser up/down/select.
 | [`cyberkeeb_2040`](configs/cyberkeeb_2040) | Example for setting up IBP for sending keycodes to Pi Zero.
+| [`examples/pico2w_bluetooth`](configs/examples/pico2w_bluetooth) | A 2x2 keyboard for the Raspberry Pi Pico 2 W that types over USB and Bluetooth Classic. See [Pico 2 W](#pico-2-w).
 
 # Future Roadmaps
 

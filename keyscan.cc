@@ -17,6 +17,10 @@
 #include "tusb.h"
 #include "utils.h"
 
+#if PICO_RP2350 && !CONFIG_SCAN_ACTIVE_LOW
+#error "RP2350-E9: inputs with internal pull-downs can latch high. Set CONFIG_SCAN_ACTIVE_LOW 1 and write G(row, col) for COL2ROW diodes."
+#endif
+
 void KeyScan::SetMouseButtonState(uint8_t mouse_key, bool is_pressed) {
   for (auto output : *mouse_output_) {
     if (is_pressed) {
@@ -40,6 +44,20 @@ void KeyScan::InputTick() {
   for (size_t i = 0; i < GetTotalScans(); ++i) {
     const uint8_t source_pin = GetSourceGPIO(i);
     if (IsSourceChange(i)) {
+#if CONFIG_SCAN_ACTIVE_LOW
+      // Only source is the output, driven low. Others are all input with pull
+      // up.
+      for (size_t j = 0; j < GetTotalNumGPIOs(); ++j) {
+        const uint8_t sink_pin = GetGPIOPin(j);
+        if (sink_pin == source_pin) {
+          continue;
+        }
+        gpio_set_dir(sink_pin, false);
+        gpio_pull_up(sink_pin);
+      }
+      gpio_set_dir(source_pin, true);
+      gpio_put(source_pin, false);
+#else
       // Only source is the output. Others are all input with pull down.
       for (size_t j = 0; j < GetTotalNumGPIOs(); ++j) {
         const uint8_t sink_pin = GetGPIOPin(j);
@@ -51,12 +69,17 @@ void KeyScan::InputTick() {
       }
       gpio_set_dir(source_pin, true);
       gpio_put(source_pin, true);
+#endif
       SinkGPIODelay();
     }
 
     DebounceTimer& d_timer = debounce_timer_[i];
 
+#if CONFIG_SCAN_ACTIVE_LOW
+    const bool pressed = !gpio_get(GetSinkGPIO(i));
+#else
     const bool pressed = gpio_get(GetSinkGPIO(i));
+#endif
 
     bool key_event = false;
     if (pressed != d_timer.pressed) {

@@ -4,8 +4,11 @@
 #include "pico/stdlib.h"
 #include "runner.h"
 #include "storage.h"
-#include "sync.h"
 #include "utils.h"
+
+#if LIB_PICO_STDIO_UART
+#include "pico/stdio_uart.h"
+#endif
 
 extern "C" void vApplicationMallocFailedHook(void) {
   LOG_ERROR("Failed malloc. OOM");
@@ -18,6 +21,10 @@ extern "C" void vApplicationStackOverflowHook(TaskHandle_t pxTask,
 extern "C" void vApplicationTickHook(void) {}
 
 int main() {
+#if LIB_PICO_STDIO_UART
+  stdio_uart_init();
+#endif
+
   if (InitializeStorage() == OK &&   //
       runner::RunnerInit() == OK &&  //
       runner::RunnerStart() == OK) {

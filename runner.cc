@@ -135,7 +135,8 @@ Status RunnerStart() {
     return ERROR;
   }
 
-  watchdog_enable(/*delay_ms=*/100, /*pause_on_debug=*/true);
+  watchdog_enable(/*delay_ms=*/CONFIG_WATCHDOG_TIMEOUT_MS,
+                  /*pause_on_debug=*/true);
 
   return OK;
 }

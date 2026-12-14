@@ -13,8 +13,11 @@ struct Keycode {
 };
 
 struct GPIO {
-  uint8_t source;  // in
-  uint8_t sink;    // out
+  // The pin the scan drives. Current flows source to sink when
+  // CONFIG_SCAN_ACTIVE_LOW is 0, and sink to source when it is 1.
+  uint8_t source;
+  // The pin the scan reads.
+  uint8_t sink;
 };
 
 size_t GetKeyboardNumLayers();

@@ -4,24 +4,28 @@
 
 #include "FreeRTOS.h"
 #include "configuration.h"
-#include "hardware/adc.h"
 #include "hardware/clocks.h"
 #include "hardware/pio.h"
 #include "hardware/timer.h"
+#include "pico/rand.h"
 #include "semphr.h"
 #include "utils.h"
 #include "ws2812.pio.h"
 
 WS2812::WS2812(uint8_t pin, uint8_t num_pixels, float max_brightness, PIO pio,
-               uint8_t state_machine)
+               uint8_t state_machine, bool default_enabled,
+               Mode default_mode)
     : pin_(pin),
       pio_(pio),
       sm_(state_machine),
       max_brightness_(max_brightness > 1 ? 1 : max_brightness),
+      default_enabled_(default_enabled),
+      default_mode_(default_mode),
       brightness_(0.25 < max_brightness ? 0.25 : max_brightness),
-      mode_(ROTATE),
-      redraw_(false),
-      enabled_(true),
+      mode_(default_mode),
+      // Draw once at boot so that a disabled strip is blanked.
+      redraw_(true),
+      enabled_(default_enabled),
       buffer_changed_(false),
       active_buffer_(0),
       tick_divider_(0),
@@ -36,15 +40,11 @@ WS2812::WS2812(uint8_t pin, uint8_t num_pixels, float max_brightness, PIO pio,
 
   // Seed the random number generator (note we only need good enough
   // randomness. Not anything for key generation).
-  adc_init();
-  adc_gpio_init(26);
-  adc_select_input(0);
-  uint32_t seed = adc_read() << 16;
-  busy_wait_us(10);
-  seed |= adc_read();
-  srand(seed);
+  srand(get_rand_32());
 
-  // Initialize PIO
+  // Initialize PIO. Claim the state machine so that other PIO users, like the
+  // CYW43 driver, can't pick it.
+  pio_sm_claim(pio, sm_);
   const uint32_t offset = pio_add_program(pio, &ws2812_program);
   ws2812_program_init(pio, sm_, offset, pin, 800000, false);
 
@@ -267,8 +267,9 @@ std::pair<std::string, std::shared_ptr<Config>> WS2812::CreateDefaultConfig() {
       CONFIG_OBJECT_ELEM("brightness",
                          CONFIG_FLOAT(0.25, 0.0, max_brightness_, 0.02)),
       CONFIG_OBJECT_ELEM("tick_dividier", CONFIG_INT(10, 1, 250)),
-      CONFIG_OBJECT_ELEM("enabled", CONFIG_INT(1, 0, 1)),
-      CONFIG_OBJECT_ELEM("animation", CONFIG_INT(BREATH, 0, TOTAL - 1)));
+      CONFIG_OBJECT_ELEM("enabled",
+                         CONFIG_INT(default_enabled_ ? 1 : 0, 0, 1)),
+      CONFIG_OBJECT_ELEM("animation", CONFIG_INT(default_mode_, 0, TOTAL - 1)));
   return {"WS2812 LED", config};
 }
 
@@ -328,10 +329,12 @@ void WS2812::RotateAnimation(float brightness) {
 }
 
 Status RegisterWS2812(uint8_t tag, uint8_t pin, uint8_t num_pixels,
-                      float max_brightness, PIO pio, uint8_t state_machine) {
+                      float max_brightness, PIO pio, uint8_t state_machine,
+                      bool default_enabled, WS2812::Mode default_mode) {
   DeviceRegistry::RegisterLEDOutputDevice(tag, /*slow=*/false, [=]() {
     return std::make_shared<WS2812>(pin, num_pixels, max_brightness, pio,
-                                    state_machine);
+                                    state_machine, default_enabled,
+                                    default_mode);
   });
   return OK;
 }
