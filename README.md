@@ -94,9 +94,21 @@ Then checkout the code
 ```bash
 git clone https://github.com/zli117/PicoMK.git
 cd PicoMK
-git submodule update --init && git -C pico-sdk submodule update --init
+git submodule update --init
+git -C pico-sdk submodule update --init
+git -C FreeRTOS-Kernel submodule update --init portable/ThirdParty/Community-Supported-Ports
 ```
-The last command will checkout all the dependencies such as pico-sdk and FreeRTOS, so it might take a while depending on your internet connection.
+These commands checkout all the dependencies, so they might take a while depending on your internet connection. The `--init` is deliberately not recursive, so that unused nested submodules (such as mbedtls' `framework`) stay empty.
+
+The dependencies are pinned to these releases:
+
+| Dependency | Version |
+|---|---|
+| pico-sdk | 2.3.1 |
+| FreeRTOS-Kernel | V11.3.3 |
+| cJSON | v1.7.19 |
+| littlefs | v2.11.3 |
+| pico-ssd1306 | `2cec467` (no releases) |
 
 ## Build a Firmware
 
@@ -110,8 +122,6 @@ cp configs/default/* configs/tutorial/my_new_config
 Each config consists of two files: `config.h` and `layout.cc`. Please see the comments in the file and the documentations for information on how to configure them.
 
 The following commands builds the firmware:
-
-(You might need to downgrade `cmake` to <=3.31)
 
 ```bash
 mkdir build

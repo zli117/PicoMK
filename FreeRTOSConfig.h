@@ -48,7 +48,7 @@
 #define configTICK_RATE_HZ                      ( ( TickType_t ) 1000 )
 #define configMAX_PRIORITIES                    32
 #define configMINIMAL_STACK_SIZE                ( configSTACK_DEPTH_TYPE ) 256
-#define configUSE_16_BIT_TICKS                  0
+#define configTICK_TYPE_WIDTH_IN_BITS           TICK_TYPE_WIDTH_32_BITS
 
 #define configIDLE_SHOULD_YIELD                 1
 
@@ -103,14 +103,13 @@
 */
 
 /* SMP port only */
-#define configNUM_CORES                         2
 #define configTICK_CORE                         0
 #define configRUN_MULTIPLE_PRIORITIES           1
 #define configUSE_CORE_AFFINITY                 1
 #define configNUMBER_OF_CORES                   2
 #define configUSE_PASSIVE_IDLE_HOOK             0
 
-/* RP2040 specific */
+/* Pico SDK interop */
 #define configSUPPORT_PICO_SYNC_INTEROP         1
 #define configSUPPORT_PICO_TIME_INTEROP         1
 
