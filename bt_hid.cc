@@ -24,6 +24,7 @@
 #include "pico/cyw43_arch.h"
 #include "queue.h"
 #include "task.h"
+#include "usb_link.h"
 #include "utils.h"
 
 #ifndef CONFIG_BT_LOCAL_NAME
@@ -32,10 +33,6 @@
 #ifndef CONFIG_BT_DEVICE_NAME
 #error "CONFIG_BT_DEVICE_NAME is required when Bluetooth is enabled"
 #endif
-
-// Defined in usb.cc. usb.h can't be included here, because TinyUSB and BTstack
-// define clashing HID types.
-void SetUSBWirelessLinkUp(bool up);
 
 namespace {
 

@@ -11,6 +11,7 @@
 #include "config.h"
 #include "semphr.h"
 #include "tusb.h"
+#include "usb_link.h"
 #include "utils.h"
 
 Status USBInit();
@@ -149,11 +150,6 @@ class USBInput : public GenericInputDevice {
   LEDOutputDevice::LEDIndicators leds_;
   SemaphoreHandle_t semaphore_;
 };
-
-// USBInput::GetUSBInput()->SetWirelessLinkUp(up), for the Bluetooth output.
-// bt_hid.cc can't include this header, because TinyUSB and BTstack define
-// clashing HID types.
-void SetUSBWirelessLinkUp(bool up);
 
 enum InterfaceID {
   ITF_KEYBOARD = 0,
