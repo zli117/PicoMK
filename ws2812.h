@@ -14,7 +14,8 @@
 
 class WS2812 : public LEDOutputDevice {
  public:
-  enum Mode { SET_PIXEL = 0, BREATH, ROTATE, TOTAL };
+  // SOLID is last so that the saved config values stay valid.
+  enum Mode { SET_PIXEL = 0, BREATH, ROTATE, SOLID, TOTAL };
 
   WS2812(uint8_t pin, uint8_t num_pixels, float max_brightness, PIO pio,
          uint8_t state_machine, bool default_enabled = true,
@@ -29,6 +30,13 @@ class WS2812 : public LEDOutputDevice {
   void DecreaseBrightness() override;
   void IncreaseAnimationSpeed() override;
   void DecreaseAnimationSpeed() override;
+  void Toggle() override;
+  void NextAnimation() override;
+  void PreviousAnimation() override;
+  void IncreaseHue() override;
+  void DecreaseHue() override;
+  void IncreaseSaturation() override;
+  void DecreaseSaturation() override;
   size_t NumPixels() const override { return double_buffer_[0].size(); }
   void SetFixedColor(uint8_t w, uint8_t r, uint8_t g, uint8_t b) override;
   void SetPixel(size_t idx, uint8_t w, uint8_t r, uint8_t g,
@@ -49,8 +57,20 @@ class WS2812 : public LEDOutputDevice {
   void SeparateColors(uint32_t pixel, uint8_t* r, uint8_t* g, uint8_t* b);
   void PutPixel(uint32_t pixel);
 
+  // How much one key press changes the hue and the saturation. Same as QMK's
+  // hue_steps and sat_steps.
+  static constexpr uint8_t kHueStep = 16;
+  static constexpr uint8_t kSatStep = 16;
+
+  // Hue, saturation and value are all in [0, 255].
+  uint32_t HsvToRgb(uint8_t hue, uint8_t sat, uint8_t val);
+  // Moves to the next (step > 0) or previous animation of the cycle that the
+  // animation keys go through. Call with the semaphore held.
+  void StepAnimation(int step);
+
   void BreathAnimation(float brightness);
   void RotateAnimation(float brightness);
+  void SolidAnimation(float brightness, uint8_t hue, uint8_t sat);
 
   const uint8_t pin_;
   const PIO pio_;
@@ -72,6 +92,9 @@ class WS2812 : public LEDOutputDevice {
   float breath_scalar_;
   float breath_scalar_delta_;
   bool suspend_;
+  // The colour of SOLID.
+  uint8_t hue_;
+  uint8_t sat_;
 
   SemaphoreHandle_t semaphore_;
 };

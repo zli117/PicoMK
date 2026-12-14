@@ -33,6 +33,10 @@
 #error "CONFIG_BT_DEVICE_NAME is required when Bluetooth is enabled"
 #endif
 
+// Defined in usb.cc. usb.h can't be included here, because TinyUSB and BTstack
+// define clashing HID types.
+void SetUSBWirelessLinkUp(bool up);
+
 namespace {
 
 constexpr UBaseType_t kBtTaskCore = 1;
@@ -202,6 +206,7 @@ void PacketHandler(uint8_t packet_type, uint16_t channel, uint8_t* packet,
         break;
       }
       hid_cid = hid_subevent_connection_opened_get_hid_cid(packet);
+      SetUSBWirelessLinkUp(true);
       hid_subevent_connection_opened_get_bd_addr(packet, addr);
       printf("Connected to %s.\n", bd_addr_to_str(addr));
       // Keys typed while no host was connected are stale. Send the newest
@@ -213,6 +218,7 @@ void PacketHandler(uint8_t packet_type, uint16_t channel, uint8_t* packet,
 
     case HID_SUBEVENT_CONNECTION_CLOSED:
       hid_cid = 0;
+      SetUSBWirelessLinkUp(false);
       send_pending = false;
       DrainQueue();
       overflow = false;

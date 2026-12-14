@@ -12,6 +12,7 @@
 #include "base.h"
 #include "layout.h"
 #include "semphr.h"
+#include "tap_hold.h"
 #include "utils.h"
 
 // Each registration creates at most one instance of the handler. If
@@ -61,9 +62,25 @@ class KeyScan : public GenericInputDevice {
   std::vector<uint8_t> GetActiveLayers();
 
   void SetMouseButtonState(uint8_t mouse_key, bool is_pressed);
+  void RGBControl(RgbAction action);
   void ConfigUp();
   void ConfigDown();
   void ConfigSelect();
+
+  // The following are the interface for tap-hold handlers (see tap_hold.h).
+
+  // Adds a keycode to this tick's report. Only valid inside the callbacks of a
+  // custom keycode handler.
+  void AddKeycode(uint8_t keycode) { tick_keycodes_.push_back(keycode); }
+  // Claims the single tap-hold owner. Returns false if another key owns it.
+  bool BeginTapHold(size_t key_idx) { return tap_hold_.Begin(key_idx); }
+  // Ends the owner's undecided state. For a tap, `tap` is reported ahead of
+  // the keys that were pressed meanwhile.
+  void ResolveTapHold(size_t key_idx, bool hold, Keycode tap) {
+    tap_hold_.Resolve(key_idx, hold, tap);
+  }
+  // Reports a synthetic tap of the keycode.
+  void TapKeycode(Keycode kc) { tap_hold_.Tap(kc); }
 
  protected:
   struct DebounceTimer {
@@ -90,11 +107,25 @@ class KeyScan : public GenericInputDevice {
 
   virtual void SinkGPIODelay();
 
+  // The keycode of the topmost layer that has a key at the scan index.
+  Keycode ResolveKeycode(const std::vector<uint8_t>& active_layers,
+                         size_t scan_idx) const;
+  // Adds the key and its implicit modifiers to this tick's report.
+  void AppendKey(const Keycode& kc);
+
   virtual void NotifyOutput(const std::vector<uint8_t>& pressed_keycode);
   virtual void LayerChanged();
 
   std::vector<DebounceTimer> debounce_timer_;
   std::vector<bool> active_layers_;
+  // The keycode each key had when it got pressed. It stays in effect until the
+  // key is released, even if the active layers change meanwhile.
+  std::vector<Keycode> held_kc_;
+  std::vector<bool> has_held_kc_;
+  // The report for the current tick.
+  std::vector<uint8_t> tick_keycodes_;
+  TapHoldArbiter tap_hold_;
+  std::vector<Keycode> tap_emit_;
   // SemaphoreHandle_t semaphore_;
   bool is_config_mode_;
 };

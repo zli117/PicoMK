@@ -29,6 +29,40 @@ void KeyScan::SetMouseButtonState(uint8_t mouse_key, bool is_pressed) {
   }
 }
 
+void KeyScan::RGBControl(RgbAction action) {
+  for (auto& led : *led_output_) {
+    switch (action) {
+      case RGB_ACT_TOGGLE:
+        led->Toggle();
+        break;
+      case RGB_ACT_MODE_NEXT:
+        led->NextAnimation();
+        break;
+      case RGB_ACT_MODE_PREV:
+        led->PreviousAnimation();
+        break;
+      case RGB_ACT_HUE_UP:
+        led->IncreaseHue();
+        break;
+      case RGB_ACT_HUE_DOWN:
+        led->DecreaseHue();
+        break;
+      case RGB_ACT_SAT_UP:
+        led->IncreaseSaturation();
+        break;
+      case RGB_ACT_SAT_DOWN:
+        led->DecreaseSaturation();
+        break;
+      case RGB_ACT_VAL_UP:
+        led->IncreaseBrightness();
+        break;
+      case RGB_ACT_VAL_DOWN:
+        led->DecreaseBrightness();
+        break;
+    }
+  }
+}
+
 void KeyScan::ConfigUp() { config_modifier_->Up(); }
 
 void KeyScan::ConfigDown() { config_modifier_->Down(); }
@@ -39,7 +73,8 @@ void KeyScan::InputLoopStart() { LayerChanged(); }
 
 void KeyScan::InputTick() {
   const std::vector<uint8_t> active_layers = GetActiveLayers();
-  std::vector<uint8_t> pressed_keycode;
+  tick_keycodes_.clear();
+  tap_emit_.clear();
 
   for (size_t i = 0; i < GetTotalScans(); ++i) {
     const uint8_t source_pin = GetSourceGPIO(i);
@@ -91,13 +126,21 @@ void KeyScan::InputTick() {
       }
     }
 
-    Keycode kc = {0};
-    for (uint8_t l : active_layers) {
-      Keycode layer_kc = GetKeycodeAtLayer(l, i);
-      if (layer_kc.is_custom || layer_kc.keycode != HID_KEY_NONE) {
-        kc = layer_kc;
-        break;
+    // A pressed key keeps the keycode it had at the press edge, so that a layer
+    // change can't leave it stuck. The release edge is the one tick where the
+    // key is no longer pressed but still has its keycode.
+    Keycode kc;
+    if (d_timer.pressed) {
+      if (!has_held_kc_[i]) {
+        held_kc_[i] = ResolveKeycode(active_layers, i);
+        has_held_kc_[i] = true;
       }
+      kc = held_kc_[i];
+    } else if (has_held_kc_[i]) {
+      kc = held_kc_[i];
+      has_held_kc_[i] = false;
+    } else {
+      kc = ResolveKeycode(active_layers, i);
     }
 
     if (kc.is_custom) {
@@ -112,11 +155,46 @@ void KeyScan::InputTick() {
         LOG_WARNING("Custom Keycode (%d) missing handler", kc.keycode);
       }
     } else if (d_timer.pressed) {
-      pressed_keycode.push_back(kc.keycode);
+      const bool held_back =
+          key_event ? tap_hold_.FilterPress(i) : tap_hold_.IsHeldBack(i);
+      if (!held_back) {
+        AppendKey(kc);
+      }
+    } else if (key_event) {
+      tap_hold_.FilterRelease(i, kc);
     }
   }
 
-  NotifyOutput(pressed_keycode);
+  tap_hold_.EndTick(&tap_emit_);
+  for (const Keycode& kc : tap_emit_) {
+    AppendKey(kc);
+  }
+
+  NotifyOutput(tick_keycodes_);
+}
+
+Keycode KeyScan::ResolveKeycode(const std::vector<uint8_t>& active_layers,
+                                size_t scan_idx) const {
+  for (uint8_t l : active_layers) {
+    const Keycode layer_kc = GetKeycodeAtLayer(l, scan_idx);
+    if (layer_kc.is_custom || layer_kc.keycode != HID_KEY_NONE) {
+      return layer_kc;
+    }
+  }
+  return Keycode{0};
+}
+
+void KeyScan::AppendKey(const Keycode& kc) {
+  if (!kc.is_custom && kc.custom_info != 0) {
+    const uint8_t first_mod =
+        HID_KEY_CONTROL_LEFT + ((kc.custom_info & IMOD_RIGHT) ? 4 : 0);
+    for (uint8_t bit = 0; bit < 4; ++bit) {
+      if (kc.custom_info & (1 << bit)) {
+        tick_keycodes_.push_back(static_cast<uint8_t>(first_mod + bit));
+      }
+    }
+  }
+  tick_keycodes_.push_back(kc.keycode);
 }
 
 void KeyScan::SetConfigMode(bool is_config_mode) {
@@ -134,13 +212,20 @@ KeyScan::KeyScan() : is_config_mode_(false) {
   }
 
   debounce_timer_.resize(GetTotalScans());
+  held_kc_.resize(GetTotalScans());
+  has_held_kc_.resize(GetTotalScans());
+  tap_hold_.Resize(GetTotalScans());
+  // Enough for the six key rollover plus modifiers. The report only grows past
+  // it when more keys are pressed.
+  tick_keycodes_.reserve(16);
+  tap_emit_.reserve(4);
 
   active_layers_.resize(GetKeyboardNumLayers());
   active_layers_[0] = true;
 }
 
 Status KeyScan::SetLayerStatus(uint8_t layer, bool active) {
-  if (layer > active_layers_.size()) {
+  if (layer >= active_layers_.size()) {
     return ERROR;
   }
   if (layer == 0) {
@@ -150,6 +235,15 @@ Status KeyScan::SetLayerStatus(uint8_t layer, bool active) {
     return OK;
   }
   active_layers_[layer] = active;
+#ifdef CONFIG_TRI_LAYER_ADJUST
+  // Same as QMK's update_tri_layer_state: ADJUST is active exactly when LOWER
+  // and RAISE both are.
+  if (layer == CONFIG_TRI_LAYER_LOWER || layer == CONFIG_TRI_LAYER_RAISE) {
+    active_layers_[CONFIG_TRI_LAYER_ADJUST] =
+        active_layers_[CONFIG_TRI_LAYER_LOWER] &&
+        active_layers_[CONFIG_TRI_LAYER_RAISE];
+  }
+#endif
   LayerChanged();
   return OK;
 }

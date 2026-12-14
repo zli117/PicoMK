@@ -93,6 +93,17 @@ Status RegisterWS2812(uint8_t tag, uint8_t pin, uint8_t num_pixels,
 
 `default_enabled` and `default_mode` are the values the config file starts with. The LEDs are on and in `WS2812::BREATH` mode by default. The saved config overrides both. A disabled strip is blanked at boot.
 
+The modes are `BREATH` and `ROTATE`, which draw a random colour for each LED, `SOLID`, which draws one colour on all LEDs, and `SET_PIXEL`, which draws what other devices set. Use the `UG_*` keys (see [Anatomy of layout.cc](layout_cc.md#rgb-keys)) to change the strip at runtime:
+
+- `UG_TOGG` turns the strip on and off, also when it starts off.
+- `UG_NEXT` and `UG_PREV` cycle through `BREATH`, `ROTATE` and `SOLID`.
+- `UG_HUEU`, `UG_HUED`, `UG_SATU` and `UG_SATD` change the colour of `SOLID` in steps of 16. The other modes ignore them.
+- `UG_VALU` and `UG_VALD` change the brightness in every mode.
+
+The `UG_*` changes are not saved, so the strip starts from the config again after a reset.
+
+The LEDs turn off when USB is suspended, unless a Bluetooth host is connected.
+
 ## Temperature Sensor
 
 Read the RP2040 onboard temperature sensor.

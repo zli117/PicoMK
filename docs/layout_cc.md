@@ -85,5 +85,75 @@ static Status register1 = RegisterKeyscan(/*tag=*/0);
 
 For next step you can take a look at the default layout at `configs/default/layout.cc` for [Pico-Keyboard](https://github.com/zli117/Pico-Keyboard). Please also take a look at the `layout_helper.h` for helper macros and keycodes.
 
+# Special keys and layer behavior
+
+These keys are defined in `layout_helper.h`. They work in any `kKeyCodes` layer.
+
+## Keys with modifiers
+
+`KS(keycode)` sends the keycode with Shift held, so `KS(K_1)` types `!`. `KM(mods, keycode)` does the same with any combination of the `ImplicitMod` bits `IMOD_CTRL`, `IMOD_SHIFT`, `IMOD_ALT` and `IMOD_GUI`, for example `KM(IMOD_CTRL | IMOD_ALT, K_DEL)`. Add `IMOD_RIGHT` to use the right-hand modifiers instead of the left-hand ones.
+
+## Keys that do nothing
+
+`______` is transparent: the key scan falls through to the layers below. `XXXXXX` does nothing and is opaque: the key scan stops there, so the key is dead on that layer.
+
+## RGB keys
+
+These keys control every registered LED device, such as the [WS2812](devices.md#ws2812) strip.
+
+| Key       | Action                                     |
+| --------- | ------------------------------------------ |
+| `UG_TOGG` | Turn the LEDs on or off                    |
+| `UG_NEXT` | Next animation                             |
+| `UG_PREV` | Previous animation                         |
+| `UG_HUEU` | Hue up                                     |
+| `UG_HUED` | Hue down                                   |
+| `UG_SATU` | Saturation up                              |
+| `UG_SATD` | Saturation down                            |
+| `UG_VALU` | Brightness up                              |
+| `UG_VALD` | Brightness down                            |
+
+`UG(action)` is the underlying macro. Its argument is one of the `RgbAction` values in `layout.h`, such as `RGB_ACT_TOGGLE`.
+
+## Bootloader
+
+`QK_BOOT` reboots into the USB bootloader. It is the same key as `CK(BOOTSEL)`.
+
+## Tri-layer
+
+To make a layer follow two other layers, define these in `config.h`:
+
+```cpp
+#define CONFIG_TRI_LAYER_LOWER 1
+#define CONFIG_TRI_LAYER_RAISE 2
+#define CONFIG_TRI_LAYER_ADJUST 3
+```
+
+The `ADJUST` layer is active exactly when both the `LOWER` and the `RAISE` layer are. Leave `CONFIG_TRI_LAYER_ADJUST` undefined to turn the feature off.
+
+## Mod-tap
+
+A mod-tap key sends one keycode when tapped and a modifier when held, with QMK's default timing: holding for 200 ms makes it a hold, and pressing it again within 200 ms after a tap repeats the tap keycode. A key that is pressed while the mod-tap is undecided waits for the decision. If the mod-tap turns out to be a tap, its keycode goes out first. If it turns out to be a hold, the waiting key is sent with the modifier.
+
+Create the handler with `ModTapHandler<modifier, tap_keycode, term_ms>` from `tap_hold_handler.h`, register it as a custom keycode, and use that keycode in the layout. The third template argument is optional and defaults to 200.
+
+```cpp
+#include "layout_helper.h"
+#include "tap_hold_handler.h"
+
+enum { RSFT_ENT = TOTAL_BUILT_IN_KC };
+
+using RsftEnt = ModTapHandler<HID_KEY_SHIFT_RIGHT, HID_KEY_ENTER>;
+REGISTER_CUSTOM_KEYCODE_HANDLER(RSFT_ENT, false, RsftEnt);
+
+// In kKeyCodes: CK(RSFT_ENT)
+```
+
+The alias `RsftEnt` is needed because the template arguments contain a comma, which the macro can't take.
+
+## Layer changes while a key is held
+
+A key keeps the meaning it had when it was pressed until it is released. If you hold `F1` on a layer, then release the layer key, the keyboard keeps sending `F1` until you release `F1`. The release of a `MO()` key always reaches the layer switch, so a layer never gets stuck.
+
 # Migrate from old config
 Note that in order to support arbitrary duplexing, `kRowGPIO`, `kColGPIO`, and `kDiodeColToRow` are deprecated. If you're using the old config, all you have to do is to remove these three variables. The new `kGPIOMatrix` supports a superset of what the old `kGPIOMatrix` can express, namely now a pin can be both a source and a sink, as long as not for the same switch.

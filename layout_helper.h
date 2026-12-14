@@ -26,9 +26,44 @@
 #define K(KEYCODE) \
   { .keycode = (KEYCODE), .is_custom = false, .custom_info = 0 }
 
+// Key that sends the keycode together with the modifiers in MODS, a
+// combination of the ImplicitMod bits, e.g. KM(IMOD_CTRL | IMOD_ALT, K_DEL).
+#define KM(MODS, KEYCODE)                         \
+  {                                               \
+    .keycode = (KEYCODE), .is_custom = false,     \
+    .custom_info = ((MODS)&0x1f)                  \
+  }
+
+// Key that sends the keycode with Shift held, e.g. KS(K_1) types `!`.
+#define KS(KEYCODE) KM(IMOD_SHIFT, KEYCODE)
+
 // Macro to define a custom keycode.
 #define CK(KEYCODE) \
   { .keycode = (KEYCODE), .is_custom = true, .custom_info = 0 }
+
+// Key that does nothing. Unlike ______ it is opaque: the key scan doesn't fall
+// through to the layers below it.
+#define XXXXXX CK(NO_OP)
+
+// Key that controls the RGB LEDs. ACTION is one of the RgbAction values.
+#define UG(ACTION)                                \
+  {                                               \
+    .keycode = (RGB_CTRL), .is_custom = true,     \
+    .custom_info = ((ACTION)&0x7f)                \
+  }
+
+#define UG_TOGG UG(RGB_ACT_TOGGLE)
+#define UG_NEXT UG(RGB_ACT_MODE_NEXT)
+#define UG_PREV UG(RGB_ACT_MODE_PREV)
+#define UG_HUEU UG(RGB_ACT_HUE_UP)
+#define UG_HUED UG(RGB_ACT_HUE_DOWN)
+#define UG_SATU UG(RGB_ACT_SAT_UP)
+#define UG_SATD UG(RGB_ACT_SAT_DOWN)
+#define UG_VALU UG(RGB_ACT_VAL_UP)
+#define UG_VALD UG(RGB_ACT_VAL_DOWN)
+
+// Reboots into the USB bootloader.
+#define QK_BOOT CK(BOOTSEL)
 
 // Macro for key that doesn't have any effect. For layouts with multiple layers,
 // the key scan will fall through these empty keys

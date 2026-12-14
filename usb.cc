@@ -589,6 +589,16 @@ void USBInput::OnResume() {
   state_changed_ = true;
 }
 
+void USBInput::SetWirelessLinkUp(bool up) {
+  LockSemaphore lock(semaphore_);
+  wireless_link_up_ = up;
+  state_changed_ = true;
+}
+
+void SetUSBWirelessLinkUp(bool up) {
+  USBInput::GetUSBInput()->SetWirelessLinkUp(up);
+}
+
 void USBInput::InputLoopStart() {
   LockSemaphore lock(semaphore_);
   for (auto device : *led_output_) {
@@ -602,16 +612,18 @@ void USBInput::InputTick() {
     return;
   }
   state_changed_ = false;
+  const bool sleep = suspended_ && !wireless_link_up_;
   for (auto device : *led_output_) {
-    device->SuspendEvent(suspended_);
+    device->SuspendEvent(sleep);
     device->SetLedStatus(leds_);
   }
   for (auto device : *screen_output_) {
-    device->SuspendEvent(suspended_);
+    device->SuspendEvent(sleep);
   }
 }
 
-USBInput::USBInput() : state_changed_(false), suspended_(false) {
+USBInput::USBInput()
+    : state_changed_(false), suspended_(false), wireless_link_up_(false) {
   semaphore_ = xSemaphoreCreateBinary();
   xSemaphoreGive(semaphore_);
 }

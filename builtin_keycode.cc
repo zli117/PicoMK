@@ -110,3 +110,24 @@ class RebootHandler : public CustomKeycodeHandler {
 };
 
 REGISTER_CUSTOM_KEYCODE_HANDLER(REBOOT, true, RebootHandler);
+
+class NoOpHandler : public CustomKeycodeHandler {
+ public:
+  std::string GetName() const override { return "No-op key handler"; }
+};
+
+REGISTER_CUSTOM_KEYCODE_HANDLER(NO_OP, true, NoOpHandler);
+
+class RgbHandler : public CustomKeycodeHandler {
+ public:
+  void ProcessKeyEvent(Keycode kc, bool is_pressed, size_t key_idx) override {
+    (void)key_idx;
+    if (is_pressed) {
+      key_scan_->RGBControl(static_cast<RgbAction>(kc.custom_info));
+    }
+  }
+
+  std::string GetName() const override { return "RGB control key handler"; }
+};
+
+REGISTER_CUSTOM_KEYCODE_HANDLER(RGB_CTRL, true, RgbHandler);

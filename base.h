@@ -149,6 +149,16 @@ class LEDOutputDevice : virtual public GenericOutputDevice,
   virtual void SetPixel(size_t idx, uint8_t w, uint8_t r, uint8_t g,
                         uint8_t b) = 0;
   virtual void SetLedStatus(LEDIndicators indicators) = 0;
+
+  // Controls for the RGB keys (UG_*). Devices that have no use for them keep
+  // the empty default. Brightness is IncreaseBrightness/DecreaseBrightness.
+  virtual void Toggle() {}
+  virtual void NextAnimation() {}
+  virtual void PreviousAnimation() {}
+  virtual void IncreaseHue() {}
+  virtual void DecreaseHue() {}
+  virtual void IncreaseSaturation() {}
+  virtual void DecreaseSaturation() {}
 };
 
 class MiscOutputDevice : virtual public GenericOutputDevice {

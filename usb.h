@@ -129,6 +129,10 @@ class USBInput : public GenericInputDevice {
   void OnSuspend();
   void OnResume();
 
+  // Whether a wireless (Bluetooth) host is connected. The LEDs and screens
+  // only go to sleep when USB is suspended and no wireless link is up.
+  void SetWirelessLinkUp(bool up);
+
   // These function to pass the information from callbacks to the corresponding
   // outputs. Since we need to make sure output class functions other than
   // OutputTick are called on the input task
@@ -141,9 +145,15 @@ class USBInput : public GenericInputDevice {
 
   bool state_changed_;
   bool suspended_;
+  bool wireless_link_up_;
   LEDOutputDevice::LEDIndicators leds_;
   SemaphoreHandle_t semaphore_;
 };
+
+// USBInput::GetUSBInput()->SetWirelessLinkUp(up), for the Bluetooth output.
+// bt_hid.cc can't include this header, because TinyUSB and BTstack define
+// clashing HID types.
+void SetUSBWirelessLinkUp(bool up);
 
 enum InterfaceID {
   ITF_KEYBOARD = 0,
