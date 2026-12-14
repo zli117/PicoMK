@@ -5,8 +5,8 @@
  * PICOMK_BT_POLICY in the config's board.cmake. bt_policy_open.c is always
  * discoverable and takes no passkey. The policy runs on the BTstack thread. */
 
-#ifndef BT_POLICY_H
-#define BT_POLICY_H
+#ifndef BT_POLICY_H_
+#define BT_POLICY_H_
 
 #include <stdbool.h>
 #include <stdint.h>

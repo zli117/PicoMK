@@ -52,12 +52,12 @@ constexpr uint8_t kMaxDescriptorKeycode = 0x65;
 
 // Peripheral, keyboard. The Vita lists devices by this and draws its keyboard
 // icon for it.
-#define KEYBOARD_CLASS_OF_DEVICE 0x002540
+constexpr uint32_t kKeyboardClassOfDevice = 0x002540;
 
 // The standard keyboard report: a modifier byte, a reserved byte, six key
 // slots, and the LED byte the host sends back. It has report ID 1: BTstack's
 // HID driver works out report sizes by ID.
-#define KEYBOARD_REPORT_ID 0x01
+constexpr uint8_t kKeyboardReportId = 0x01;
 
 const uint8_t keyboard_report_descriptor[] = {
     0x05, 0x01,  // Usage Page (Generic Desktop)
@@ -177,7 +177,7 @@ void SendNextReport() {
 
   // 0xa1 marks an input report. The report ID follows it, except in the plain
   // boot protocol, which has no report IDs.
-  uint8_t message[2 + kReportLen] = {0xa1, KEYBOARD_REPORT_ID};
+  uint8_t message[2 + kReportLen] = {0xa1, kKeyboardReportId};
   const size_t id = hid_device_in_boot_protocol_mode(hid_cid) ? 0 : 1;
   memcpy(message + 1 + id, report, kReportLen);
   hid_device_send_interrupt_message(hid_cid, message, 1 + id + kReportLen);
@@ -271,7 +271,7 @@ void ReportSet(uint16_t cid, hid_report_type_t report_type, int report_size,
                uint8_t* report) {
   (void)cid;
   if (report_type == HID_REPORT_TYPE_OUTPUT && report_size == 2 &&
-      report[0] == KEYBOARD_REPORT_ID) {
+      report[0] == kKeyboardReportId) {
     led_state = report[1];
   }
 }
@@ -299,7 +299,7 @@ uint32_t SetupBtstack(void* param) {
 
   policy_init(/*trigger_held=*/false);
 
-  gap_set_class_of_device(KEYBOARD_CLASS_OF_DEVICE);
+  gap_set_class_of_device(kKeyboardClassOfDevice);
   // BTstack swaps the zeroes in the name for the Pico's Bluetooth address, so
   // two Picos never share a name.
   gap_set_local_name(CONFIG_BT_LOCAL_NAME);
@@ -369,13 +369,13 @@ void BtInitTask(void* parameter) {
   config.task_stack_size = kBtTaskStackWords;
 
   if (!async_context_freertos_init(&bt_context, &config)) {
-    printf("Bluetooth: can't create the async context.\n");
+    LOG_ERROR("Bluetooth: can't create the async context.");
     vTaskDelete(NULL);
   }
   cyw43_arch_set_async_context(&bt_context.core);
 
   if (cyw43_arch_init() != PICO_OK) {
-    printf("Bluetooth: cyw43_arch_init failed.\n");
+    LOG_ERROR("Bluetooth: cyw43_arch_init failed.");
     vTaskDelete(NULL);
   }
 
@@ -394,7 +394,7 @@ class BTKeyboardOutput : public KeyboardOutputDevice {
         xTaskCreateAffinitySet(&BtInitTask, "bt_init", kInitTaskStackWords,
                                NULL, kBtTaskPriority, 1u << kBtTaskCore,
                                NULL) != pdPASS) {
-      printf("Bluetooth: can't start the init task.\n");
+      LOG_ERROR("Bluetooth: can't start the init task.");
     }
   }
 

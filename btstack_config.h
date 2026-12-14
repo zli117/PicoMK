@@ -6,8 +6,8 @@
  * starting point was pico-examples/bluetooth/config/btstack_config_common.h;
  * the audio, file transfer and BLE settings are left out.
  */
-#ifndef PICOMK_BTSTACK_CONFIG_H
-#define PICOMK_BTSTACK_CONFIG_H
+#ifndef BTSTACK_CONFIG_H_
+#define BTSTACK_CONFIG_H_
 
 // BTstack has no malloc on the Pico: every table is a fixed array.
 #define HCI_OUTGOING_PRE_BUFFER_SIZE 4

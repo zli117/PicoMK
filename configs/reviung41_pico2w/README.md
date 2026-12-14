@@ -99,7 +99,7 @@ Pads 3 and 4 are also GND, so any of pads 3, 4 and 23 can carry the ground wire.
   1. Keep the RGB off (it is off by default).
   2. Add a 220 to 470 ohm series resistor at GP15.
   3. Fit a 74AHCT1G125 buffer, powered from VSYS, between GP15 and the data line.
-* **Current.** 11 LEDs draw up to 660 mA at full white. The firmware caps brightness at half of full output, so typical draw is at most about 165 mA.
+* **Current.** 11 LEDs draw up to 660 mA at full white. The firmware starts at 25% brightness (about 165 mA) and caps it at 50% (about 330 mA).
 * **Reset and BOOTSEL.** `RST` goes to `RUN`, so the PCB's reset switch resets the Pico. A double press within 200 ms reboots into the USB bootloader. The Pico's own BOOTSEL button is under the case hatch, so use this instead.
 * **Debug console.** UART0 is GP0 (transmit) and GP1 (receive) at 115200 baud. It prints the Bluetooth and pairing log. Nothing on the PCB uses GP0 or GP1.
 
