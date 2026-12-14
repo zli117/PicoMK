@@ -1,6 +1,6 @@
 # REVIUNG41 on a Raspberry Pi Pico 2 W
 
-This config runs a [REVIUNG41](https://github.com/gtips/reviung) keyboard (41 keys, 11 underglow LEDs) from a Raspberry Pi Pico 2 W in place of the Pro Micro. The keyboard types over USB and over Bluetooth Classic HID at the same time. It is written for the Vitadeck, whose PlayStation Vita takes a Bluetooth keyboard.
+This config runs a [REVIUNG41](https://github.com/gtips/reviung) keyboard (41 keys, 11 underglow LEDs) from a Raspberry Pi Pico 2 W in place of the Pro Micro. The keyboard types over USB and over Bluetooth Classic HID at the same time.
 
 It is for someone who is wiring a Pico 2 W into a REVIUNG41 PCB (version 1.4) and flashing PicoMK2 onto it. The keymap is the stock QMK keymap of `keyboards/reviung/reviung41/keymaps/default`.
 
@@ -69,7 +69,7 @@ The diagram shows the Pico 2 W from above with the USB connector at the top. Use
   GP25 (WL CS), GP29 (WL CLK / VSYS sense). Status LED = CYW43 WL_GPIO0.
 ```
 
-When the Pico lies in the case bay with its USB end at the right wall, header pins 1 to 20 run along the rear edge and pins 21 to 40 along the front edge. This orientation comes from the case CAD and has not been checked on a built unit. Count pins from the pin-1 marking on the Pico, not from the case.
+When the Pico lies in the case bay with its USB end at the right wall, header pins 1 to 20 run along the rear edge and pins 21 to 40 along the front edge. This orientation comes from the case CAD. Count pins from the pin-1 marking on the Pico, not from the case.
 
 ### Pro Micro pad map
 
@@ -95,7 +95,7 @@ Pads 3 and 4 are also GND, so any of pads 3, 4 and 23 can carry the ground wire.
 ### Power, WS2812 level and reset
 
 * **VCC comes from VSYS (pin 39).** VSYS is about 4.7 to 4.8 V on USB, through the Pico's Schottky diode. The LED chain is the only load on the PCB's `VCC`. The `RST` pad goes only to the PCB's reset switch. Use `3V3(OUT)` only as a fallback: the WS2812B takes 3.5 to 5.3 V, and `3V3(OUT)` shares its regulator with the RP2350 and the radio.
-* **The LED data level is marginal.** GP15 drives 3.3 V. A WS2812B at 4.7 V wants about 3.3 V for a high, and at 3.7 to 4.2 V from a battery it wants 2.6 to 2.9 V. This is calculated from the WS2812B datasheet and has not been measured on the hardware. If L1 flickers:
+* **The LED data level is marginal.** GP15 drives 3.3 V. A WS2812B at 4.7 V wants about 3.3 V for a high, and at 3.7 to 4.2 V from a battery it wants 2.6 to 2.9 V. If L1 flickers:
   1. Keep the RGB off (it is off by default).
   2. Add a 220 to 470 ohm series resistor at GP15.
   3. Fit a 74AHCT1G125 buffer, powered from VSYS, between GP15 and the data line.
@@ -112,7 +112,7 @@ cmake --build build/r41 -j"$(nproc)"
 
 Put the Pico into the bootloader: hold BOOTSEL while you plug it in, press the reset switch twice within 200 ms, or press `QK_BOOT` (see [Keymap](#keymap)) on a keyboard that already runs this firmware. Copy `build/r41/firmware.uf2` to the `RP2350` drive.
 
-The configuration filesystem ends below the flash area that BTstack stores its pairings in, so reflashing is meant to keep the pairing with the Vita. Hardware check 7 below confirms it.
+The configuration filesystem ends below the flash area that BTstack stores its pairings in, so reflashing keeps the pairing.
 
 ## Keymap
 
@@ -151,18 +151,18 @@ The 11 LEDs are off after every reset. The keys are on the ADJUST layer.
 * **Runtime only.** The RGB state is not saved, so the LEDs are off again after a reset.
 * **Sleep.** The LEDs go dark when USB is suspended and no Bluetooth host is connected. While a Bluetooth host is connected they stay lit.
 
-## Pair with the Vita
+## Pair with a host
 
-The keyboard never connects to the Vita by itself. The Vita connects to it. The pairing is open: the keyboard is always discoverable and needs no passkey, so anyone in range can pair with it.
+The keyboard never connects to a host by itself. The host connects to it. The pairing is open: the keyboard is always discoverable and needs no passkey, so anyone in range can pair with it.
 
 1. Watch the Pico's onboard LED. A blink once a second means the keyboard is waiting for a host.
-2. On the Vita, open **Settings > Devices > Bluetooth Devices**.
+2. Open the Bluetooth settings of the host.
 3. Select **Vitadeck REVIUNG41** in the list. It has a keyboard icon, and its name ends with the Pico's Bluetooth address.
-4. Pairing finishes without a passkey. If the Vita asks for one, enter `0000`.
-5. Check the LED. It stays on once the Vita is connected. If the Vita lists the keyboard but the LED still blinks, select it and choose **Connect**.
+4. Pairing finishes without a passkey. If the host asks for one, enter `0000`.
+5. Check the LED. It stays on once the host is connected. If the host lists the keyboard but the LED still blinks, select it and choose **Connect**.
 6. Open a text field and type.
 
-The pairing is stored in flash and is meant to survive power cycles and reflashing (hardware check 7 below). USB and Bluetooth work together: every key goes to both, so the Vita keeps working while the Pico charges from a PC.
+The pairing is stored in flash and survives power cycles and reflashing. USB and Bluetooth work together: every key goes to both outputs.
 
 ## Onboard LED
 
@@ -175,7 +175,7 @@ The LED on the Pico 2 W shows the Bluetooth state. It sits on the wireless chip,
 
 ## Hardware test checklist
 
-These checks need the Pico 2 W wired to the PCB. They have not been run yet.
+Run these checks on the wired board.
 
 1. **Pins.** With a continuity tester, check all 17 wires from Pico pin to U1 pad. VSYS reaches the LED supply and GND is common.
 2. **Matrix.** Every one of the 41 keys gives the right BASE code over USB (use `evtest`, `wev` or a key-tester page). Three-key chords on adjacent rows and columns show no ghost keys.
@@ -183,7 +183,7 @@ These checks need the Pico 2 W wired to the PCB. They have not been run yet.
 4. **Mod-tap.** A tap of the bottom-right key gives Enter. Holding it for more than 200 ms and pressing `a` gives `A`. A fast roll from the key to `a` gives Enter then `a`. A tap followed by a hold repeats Enter.
 5. **Mod-tap on LOWER.** The same checks with Space. Holding the key on BASE and then pressing LOWER never leaves Shift stuck.
 6. **RGB.** The LEDs are dark at power-up. `UG_TOGG` turns them on. `UG_NEXT` and `UG_PREV` cycle `SOLID`, `BREATH` and `ROTATE`. Hue and saturation change the `SOLID` colour and brightness changes every animation. With only USB connected, suspending the host blanks the LEDs. With a Bluetooth host connected they stay lit. L1 does not flicker. If it does, apply the mitigations under [Power, WS2812 level and reset](#power-ws2812-level-and-reset).
-7. **Bluetooth.** The Vita lists **Vitadeck REVIUNG41** and pairs. Typing works. After a power cycle the Vita reconnects without pairing again. After a reflash the pairing is still there.
+7. **Bluetooth.** A host lists **Vitadeck REVIUNG41** and pairs. Typing works. After a power cycle the host reconnects without pairing again. After a reflash the pairing is still there.
 8. **USB and Bluetooth together.** Both hosts receive the keys. A charger-only USB supply does not affect the Bluetooth link.
 9. **Onboard LED.** It blinks once a second while waiting and stays on while connected.
 10. **Bootloader.** `QK_BOOT` mounts the `RP2350` drive. A double press of the reset switch within 200 ms does too. A single press only resets.

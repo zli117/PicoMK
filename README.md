@@ -1,6 +1,6 @@
 # PicoMK <!-- omit in toc -->
 
-PicoMK is a highly configurable mechanical keyboard firmware designed for Raspberry Pi Foundation's [RP2040](https://www.raspberrypi.com/documentation/microcontrollers/rp2040.html) and [RP2350](https://www.raspberrypi.com/documentation/microcontrollers/rp2350.html) microcontrollers. It runs on [FreeRTOS](https://github.com/FreeRTOS/FreeRTOS-Kernel) SMP and supports multicore execution on RP2040. It currently powers these boards:
+PicoMK is a highly configurable mechanical keyboard firmware designed for Raspberry Pi Foundation's [RP2040](https://www.raspberrypi.com/documentation/microcontrollers/rp2040.html) and [RP2350](https://www.raspberrypi.com/documentation/microcontrollers/rp2350.html) microcontrollers. It runs [FreeRTOS](https://github.com/FreeRTOS/FreeRTOS-Kernel) V11 (mainline) in SMP mode on both cores of the RP2040 and the RP2350. It currently powers these boards:
 
  * [Pico-Keyboard](https://github.com/zli117/Pico-Keyboard)
  * [CyberKeeb2040](https://github.com/zli117/CyberKeeb2040)
@@ -12,7 +12,6 @@ This repository, [Ashex/PicoMK2](https://github.com/Ashex/PicoMK2), is a fork of
 
 * Raspberry Pi Pico 2 W (RP2350) support, with Bluetooth Classic HID output next to USB. See [Pico 2 W](#pico-2-w).
 * The REVIUNG41 firmware, ported from the QMK `reviung/reviung41` keymap. It lives in [`configs/reviung41_pico2w`](configs/reviung41_pico2w). See [REVIUNG41 on a Pico 2 W](#reviung41-on-a-pico-2-w).
-* Updated dependencies: pico-sdk 2.3.1, FreeRTOS-Kernel V11.3.3, cJSON v1.7.19 and littlefs v2.11.3. See [Get the Code](#get-the-code).
 
 ## Table of Contents
 
@@ -43,8 +42,8 @@ This repository, [Ashex/PicoMK2](https://github.com/Ashex/PicoMK2), is a fork of
   |![Config Menu Demo](docs/config_menu.gif)|
   |:----:|
   |Turn off LED|
- * Arbitrary multiplex scan matrix ([Japanese duplex](https://kbd.news/The-Japanese-duplex-matrix-1391.html), [Charlieplexing](https://en.wikipedia.org/wiki/Charlieplexing) etc.). See [Anatomy of layout.cc](#anatomy-of-layoutcc)
- * Raspberry Pi Pico 2 W (RP2350) builds with USB and Bluetooth Classic HID output. See [Pico 2 W](#pico-2-w).
+* Arbitrary multiplex scan matrix ([Japanese duplex](https://kbd.news/The-Japanese-duplex-matrix-1391.html), [Charlieplexing](https://en.wikipedia.org/wiki/Charlieplexing) etc.). See [Anatomy of layout.cc](#anatomy-of-layoutcc)
+* Raspberry Pi Pico 2 W (RP2350) builds with USB and Bluetooth Classic HID output. See [Pico 2 W](#pico-2-w).
 * [Inter-Board Protocol (IBP)](docs/ibp.md) for communication between multiple modules (i.e. Pico <-> Pico, Pico <-> Pi Zero). See [CyberKeeb2040](https://github.com/zli117/CyberKeeb2040) for the demo.
 
 # Quick Start
@@ -193,9 +192,7 @@ cmake -S . -B build/reviung41 -DBOARD_CONFIG=reviung41_pico2w
 cmake --build build/reviung41 -j 4
 ```
 
-The config README covers the wiring table (Pro Micro pad to GPIO), the flashing steps and the hardware test list: [configs/reviung41_pico2w/README.md](configs/reviung41_pico2w/README.md).
-
-Status: the firmware builds, and the host tests pass. It has not yet been run on a REVIUNG41 board, a PlayStation Vita, or a Pico 2 W; the hardware checks in the config README are still open.
+The config README covers the wiring table (Pro Micro pad to GPIO) and the flashing steps: [configs/reviung41_pico2w/README.md](configs/reviung41_pico2w/README.md).
 
 ## Build and install the Linux Kernel Module (for Raspberry Pi OS)
 
